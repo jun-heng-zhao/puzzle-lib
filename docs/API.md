@@ -26,15 +26,19 @@ import {
 
 ## `puzzle-lib/cipher`
 
-Caesar, Vigenère, and Autokey cipher operations.
+Caesar, Vigenère, Autokey, and Affine cipher operations.
 
 ```ts
 import {
+  affineDecrypt,
+  affineEncrypt,
   autokeyDecrypt,
   autokeyEncrypt,
   caesarRotate,
   caesarRotations,
   isAlpha,
+  isValidAffineKey,
+  modInverse,
   rotateLetter,
   vigenereDecrypt,
   vigenereEncrypt,
@@ -43,6 +47,10 @@ import {
 
 | Export                        | Type     | Description                              |
 | ----------------------------- | -------- | ---------------------------------------- |
+| `affineEncrypt(text, a, b)`   | Function | Encrypt text using the Affine cipher     |
+| `affineDecrypt(text, a, b)`   | Function | Decrypt text using the Affine cipher     |
+| `isValidAffineKey(a)`         | Function | Check if a key is coprime with 26        |
+| `modInverse(a, m)`            | Function | Compute modular multiplicative inverse   |
 | `caesarRotate(text, shift)`   | Function | Apply a Caesar cipher shift to text      |
 | `caesarRotations(text)`       | Function | Return all 26 Caesar rotations           |
 | `rotateLetter(letter, shift)` | Function | Rotate a single letter by a shift amount |

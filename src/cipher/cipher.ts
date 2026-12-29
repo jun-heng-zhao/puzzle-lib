@@ -14,6 +14,23 @@ function isLowerAlpha(code: number) {
   return code >= LOWER_A && code <= LOWER_Z;
 }
 
+function mod(n: number, m: number): number {
+  return ((n % m) + m) % m;
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+
+  return x;
+}
+
 /**
  * Returns true if the character is an ASCII letter (A-Z or a-z).
  */
@@ -89,6 +106,108 @@ export function caesarRotations(text: string): string[] {
     rotations.push(caesarRotate(text, i));
   }
   return rotations;
+}
+
+/**
+ * Computes the modular multiplicative inverse of `a` modulo `m`.
+ * Throws a RangeError if `a` and `m` are not integers, `m` is not positive,
+ * or no inverse exists (i.e. `a` and `m` are not coprime).
+ */
+export function modInverse(a: number, m: number): number {
+  if (!Number.isInteger(a) || !Number.isInteger(m)) {
+    throw new RangeError("Arguments must be integers");
+  }
+  if (m <= 0) {
+    throw new RangeError("Modulus must be positive");
+  }
+
+  let oldR = mod(a, m);
+  let r = m;
+  let oldS = 1;
+  let s = 0;
+
+  while (r !== 0) {
+    const quotient = Math.floor(oldR / r);
+    [oldR, r] = [r, oldR - quotient * r];
+    [oldS, s] = [s, oldS - quotient * s];
+  }
+
+  if (oldR !== 1) {
+    throw new RangeError(`No modular inverse exists for ${a} mod ${m}`);
+  }
+
+  return mod(oldS, m);
+}
+
+/**
+ * Returns true if `a` is a valid Affine cipher multiplicative key
+ * (an integer coprime with 26).
+ */
+export function isValidAffineKey(a: number): boolean {
+  return Number.isInteger(a) && gcd(a, ALPHA_LENGTH) === 1;
+}
+
+function affineTransform(text: string, a: number, b: number): string {
+  const aNorm = mod(a, ALPHA_LENGTH);
+  const bNorm = mod(b, ALPHA_LENGTH);
+  const result: string[] = [];
+
+  for (const ch of text) {
+    const code = ch.charCodeAt(0);
+    let base: number;
+    if (isLowerAlpha(code)) {
+      base = LOWER_A;
+    } else if (isUpperAlpha(code)) {
+      base = UPPER_A;
+    } else {
+      result.push(ch);
+      continue;
+    }
+
+    const x = code - base;
+    const encrypted = (aNorm * x + bNorm) % ALPHA_LENGTH;
+    result.push(String.fromCharCode(encrypted + base));
+  }
+
+  return result.join("");
+}
+
+/**
+ * Encrypts text using the Affine cipher: E(x) = (ax + b) mod 26.
+ * Preserves case and leaves non-alpha characters unchanged.
+ * Throws a RangeError if `a` is not coprime with 26 or `b` is not an integer.
+ */
+export function affineEncrypt(text: string, a: number, b: number): string {
+  if (!isValidAffineKey(a)) {
+    throw new RangeError(
+      `Invalid affine key: ${a} must be coprime with ${ALPHA_LENGTH}`,
+    );
+  }
+  if (!Number.isInteger(b)) {
+    throw new RangeError(`Invalid affine shift: ${b} must be an integer`);
+  }
+
+  return affineTransform(text, a, b);
+}
+
+/**
+ * Decrypts text using the Affine cipher: D(x) = a⁻¹(x - b) mod 26.
+ * Preserves case and leaves non-alpha characters unchanged.
+ * Throws a RangeError if `a` is not coprime with 26 or `b` is not an integer.
+ */
+export function affineDecrypt(text: string, a: number, b: number): string {
+  if (!isValidAffineKey(a)) {
+    throw new RangeError(
+      `Invalid affine key: ${a} must be coprime with ${ALPHA_LENGTH}`,
+    );
+  }
+  if (!Number.isInteger(b)) {
+    throw new RangeError(`Invalid affine shift: ${b} must be an integer`);
+  }
+
+  const aInv = modInverse(a, ALPHA_LENGTH);
+  const bNorm = mod(b, ALPHA_LENGTH);
+  return affineTransform(text, aInv, mod(-aInv * bNorm, ALPHA_LENGTH));
 }
 
 /**
